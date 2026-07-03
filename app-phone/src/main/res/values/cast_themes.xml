@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MediaRouteButton's constructor crashes (calculateContrast on a
+         0/translucent colorPrimary) unless its theme defines a real
+         colorPrimary. It reads the **AppCompat** `colorPrimary` attr,
+         NOT `android:colorPrimary` — and Theme.MediaRouter's parent is
+         ThemeOverlay.AppCompat.Dark, an overlay that does NOT define
+         colorPrimary. So we MUST set the non-android `colorPrimary` /
+         `colorAccent` here; the `android:`-prefixed ones alone are not
+         what the button reads. Both kept for belt-and-suspenders. -->
+    <style name="Theme.KhouchMediaRoute" parent="Theme.MediaRouter">
+        <item name="colorPrimary">#F08245</item>
+        <item name="colorAccent">#F08245</item>
+        <item name="android:colorPrimary">#F08245</item>
+        <item name="android:colorAccent">#F08245</item>
+    </style>
+</resources>
