@@ -79,6 +79,18 @@ sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 The APK lands at `app/build/outputs/apk/debug/app-debug.apk`
 (~24 MB, package `com.khouch.tv.debug`).
 
+### Older devices (Fire TV Stick, API 25)
+
+`minSdk` defaults to 26 — every mainstream Android TV / Google TV device
+runs API 26+. Some Fire TV Stick models (Fire OS 6) only ship API 25
+though, and installing a `minSdk 26` APK on one fails with
+`INSTALL_FAILED_OLDER_SDK`. For those devices, pass `-PminSdk=25` to
+lower the floor for that build:
+
+```bash
+./gradlew assembleDebug -PminSdk=25
+```
+
 ## Sideloading to your Android TV
 
 ```bash

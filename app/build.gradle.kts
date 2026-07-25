@@ -14,16 +14,21 @@ plugins {
 fun secretOrEmpty(key: String): String =
     (project.findProperty(key) as String?) ?: System.getenv(key) ?: ""
 
+// minSdk defaults to 26 (every Android TV still in service in 2026 runs
+// API 26+, and adaptive icons need no legacy PNG fallback at that floor).
+// Some Fire TV Stick models (Fire OS 6) only ship API 25 though, so pass
+// -PminSdk=25 to build for those — e.g. `./gradlew assembleDebug -PminSdk=25`.
+// The mipmap-anydpi (non -v26) icon fallback is what makes API 25 installable;
+// it's inert on API 26+ devices since they resolve mipmap-anydpi-v26 instead.
+val minSdkVersion = (project.findProperty("minSdk") as String?)?.toIntOrNull() ?: 26
+
 android {
     namespace = "com.khouch.tv"
     compileSdk = 34
 
     defaultConfig {
         applicationId = "com.khouch.tv"
-        // minSdk 26 lets us ship adaptive icons (mipmap-anydpi-v26)
-        // without legacy mipmap-hdpi PNG fallbacks. Every Android TV
-        // still in service in 2026 runs Android 8 (API 26) or newer.
-        minSdk = 26
+        minSdk = minSdkVersion
         targetSdk = 34
         versionCode = 10
         versionName = "0.1.9"
@@ -181,6 +186,10 @@ dependencies {
 
     // DataStore
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+
+    // Encrypted at-rest storage for the cached login credentials used
+    // to self-heal an expired session (see CredentialStore.kt).
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
     // DI
     val koin = "4.0.0"
