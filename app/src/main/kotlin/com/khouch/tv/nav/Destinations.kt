@@ -1,6 +1,7 @@
 package com.khouch.tv.nav
 
 import com.khouch.tv.BuildConfig
+import com.khouch.tv.data.auth.CredentialStore
 import com.khouch.tv.data.repo.KhouchRepository
 
 object Routes {
@@ -27,17 +28,20 @@ object Routes {
     fun person(name: String) = "person/${java.net.URLEncoder.encode(name, "UTF-8")}"
 }
 
-suspend fun startDestinationFor(repo: KhouchRepository): String {
-    // Debug-build convenience: if the build embedded auto-login
-    // credentials, run /api/login transparently so the family TV
-    // install never sees the username/password screen. Release
-    // builds compile with empty creds and fall through to the
-    // normal flow.
-    if (!repo.hasSession()
-        && BuildConfig.AUTO_LOGIN_USER.isNotBlank()
-        && BuildConfig.AUTO_LOGIN_PASS.isNotBlank()
-    ) {
-        runCatching { repo.login(BuildConfig.AUTO_LOGIN_USER, BuildConfig.AUTO_LOGIN_PASS) }
+suspend fun startDestinationFor(repo: KhouchRepository, credentialStore: CredentialStore): String {
+    // If we have a session cookie, no need to re-login. Otherwise,
+    // silently run /api/login using whatever credentials we have —
+    // cached from a previous manual Login (so returning users never
+    // see the username/password screen again after a session expiry),
+    // falling back to build-embedded creds for a build that bakes them
+    // in. Neither present just falls through to the normal Login flow.
+    if (!repo.hasSession()) {
+        val cached = credentialStore.get()
+        val user = cached?.user ?: BuildConfig.AUTO_LOGIN_USER
+        val pass = cached?.pass ?: BuildConfig.AUTO_LOGIN_PASS
+        if (user.isNotBlank() && pass.isNotBlank()) {
+            runCatching { repo.login(user, pass) }
+        }
     }
     val serverConfigured = repo.currentServerUrl().isNotBlank()
     if (!serverConfigured) return Routes.ServerUrl

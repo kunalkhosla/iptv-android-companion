@@ -2,6 +2,7 @@ package com.khouch.tv.data.repo
 
 import com.khouch.tv.data.api.ApiFactory
 import com.khouch.tv.data.api.KhouchApi
+import com.khouch.tv.data.auth.CredentialStore
 import com.khouch.tv.data.auth.PersistentCookieJar
 import com.khouch.tv.data.model.BootstrapResponse
 import com.khouch.tv.data.model.Category
@@ -45,6 +46,7 @@ class KhouchRepository(
     private val apiFactory: ApiFactory,
     private val cookieJar: PersistentCookieJar,
     private val userPrefs: UserPrefs,
+    private val credentialStore: CredentialStore,
 ) {
 
     private suspend fun api(): KhouchApi = apiFactory.api(userPrefs.serverUrlOnce())
@@ -118,10 +120,16 @@ class KhouchRepository(
     suspend fun probeHealth() = api().health()
 
     suspend fun login(user: String, pass: String): LoginResponse =
-        api().login(LoginRequest(user, pass))
+        api().login(LoginRequest(user, pass)).also {
+            // Cache on success so the 401 authenticator (ApiFactory) can
+            // silently re-run this same login when the session cookie
+            // later expires, instead of surfacing a raw 401.
+            if (it.ok) credentialStore.save(user, pass)
+        }
 
     suspend fun logout(): OkResponse = api().logout().also {
         cookieJar.clear()
+        credentialStore.clear()
         _categories.value = emptyMap()
         _streams.value = emptyMap()
         _byId.value = emptyMap()

@@ -2,6 +2,7 @@ package com.khouch.tv.data.api
 
 import android.content.Context
 import com.khouch.tv.BuildConfig
+import com.khouch.tv.data.auth.CredentialStore
 import com.khouch.tv.data.auth.PersistentCookieJar
 import kotlinx.serialization.json.Json
 import okhttp3.Authenticator
@@ -24,6 +25,7 @@ import java.util.concurrent.TimeUnit
 class ApiFactory(
     private val cookieJar: PersistentCookieJar,
     private val context: Context,
+    private val credentialStore: CredentialStore,
 ) {
 
     private val json: Json = Json {
@@ -45,23 +47,34 @@ class ApiFactory(
             .build()
     }
 
-    // Self-heal on 401: if the server rejects a request and we have
-    // build-embedded credentials, re-run /api/login and retry the
-    // original request once. The cookie jar picks up the new
-    // khouch_session set-cookie from the login response, so the retry
-    // goes out with valid auth. Without this, anything that
+    // Self-heal on 401: re-run /api/login with whatever credentials we
+    // have and retry the original request once. The cookie jar picks
+    // up the new khouch_session set-cookie from the login response, so
+    // the retry goes out with valid auth. Without this, anything that
     // invalidates a session — server restart, expiry, manual cookie
     // wipe — surfaces a 401 to the user instead of self-recovering.
     //
-    // Release builds compile with empty creds, so the authenticator
-    // becomes a no-op and 401s propagate normally.
+    // Credentials come from whatever the user last typed into the
+    // Login screen (cached encrypted on-device by CredentialStore),
+    // falling back to build-embedded creds for builds that bake them
+    // in (e.g. a fresh sideload that's never been through Login yet).
+    // If neither is available, or the re-login itself fails (account
+    // password actually changed), give up and tell the UI layer to
+    // bounce to the Login screen instead of leaving the 401 unhandled.
     private val reLoginAuthenticator = Authenticator { _, response ->
         // Already retried once on this chain — give up to avoid loops.
-        if (response.request.header(RETRY_HEADER) != null) return@Authenticator null
+        if (response.request.header(RETRY_HEADER) != null) {
+            AuthEvents.needsLogin.tryEmit(Unit)
+            return@Authenticator null
+        }
         if (response.request.url.encodedPath.endsWith("/api/login")) return@Authenticator null
-        val user = BuildConfig.AUTO_LOGIN_USER
-        val pass = BuildConfig.AUTO_LOGIN_PASS
-        if (user.isBlank() || pass.isBlank()) return@Authenticator null
+        val cached = credentialStore.get()
+        val user = cached?.user ?: BuildConfig.AUTO_LOGIN_USER
+        val pass = cached?.pass ?: BuildConfig.AUTO_LOGIN_PASS
+        if (user.isBlank() || pass.isBlank()) {
+            AuthEvents.needsLogin.tryEmit(Unit)
+            return@Authenticator null
+        }
 
         val loginUrl = response.request.url.newBuilder().encodedPath("/api/login").build()
         val body = """{"user":${jsonString(user)},"pass":${jsonString(pass)}}"""
@@ -79,7 +92,13 @@ class ApiFactory(
             .getOrNull()
             ?.use { it.isSuccessful }
             ?: false
-        if (!ok) return@Authenticator null
+        if (!ok) {
+            // Cached credential no longer works (password changed
+            // server-side, account disabled, etc.) — stop retrying and
+            // let the UI drop the user to Login to re-enter it.
+            AuthEvents.needsLogin.tryEmit(Unit)
+            return@Authenticator null
+        }
 
         // The session cookie is now fresh, but the profile cookie may
         // ALSO have gone stale (same root cause — invalid signature

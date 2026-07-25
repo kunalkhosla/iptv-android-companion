@@ -6,10 +6,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.navigation.compose.rememberNavController
+import com.khouch.tv.data.api.AuthEvents
 import com.khouch.tv.data.repo.KhouchRepository
 import com.khouch.tv.nav.KhouchNavGraph
 import com.khouch.tv.nav.Routes
@@ -55,6 +57,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             KhouchTheme {
                 val navController = rememberNavController()
+                // Fired from the OkHttp authenticator (ApiFactory) when a
+                // 401 can't be self-healed — no cached credentials, or the
+                // cached ones no longer work. Bounces to Login from
+                // wherever the user currently is, clearing the back stack
+                // so BACK from Login exits the app rather than returning
+                // to a screen that'll just 401 again.
+                LaunchedEffect(Unit) {
+                    AuthEvents.needsLogin.collect {
+                        navController.navigate(Routes.Login) { popUpTo(0) }
+                    }
+                }
                 KhouchNavGraph(
                     navController = navController,
                     startDestination = Routes.Splash,

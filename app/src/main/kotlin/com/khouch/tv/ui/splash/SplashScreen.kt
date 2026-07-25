@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.khouch.tv.data.auth.CredentialStore
 import com.khouch.tv.data.repo.KhouchRepository
 import com.khouch.tv.nav.startDestinationFor
 import com.khouch.tv.ui.theme.KhouchColors
@@ -27,8 +28,9 @@ import org.koin.compose.koinInject
 @Composable
 fun SplashScreen(onResolved: (String) -> Unit) {
     val repo: KhouchRepository = koinInject()
+    val credentialStore: CredentialStore = koinInject()
     LaunchedEffect(Unit) {
-        val dest = startDestinationFor(repo)
+        val dest = startDestinationFor(repo, credentialStore)
         // Fire-and-forget userState bootstrap on the repo's own
         // process-lifetime ioScope so it survives Splash leaving
         // composition. Without this, /api/bootstrap was only called

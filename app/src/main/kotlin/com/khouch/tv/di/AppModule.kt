@@ -1,6 +1,7 @@
 package com.khouch.tv.di
 
 import com.khouch.tv.data.api.ApiFactory
+import com.khouch.tv.data.auth.CredentialStore
 import com.khouch.tv.data.auth.PersistentCookieJar
 import com.khouch.tv.data.prefs.UserPrefs
 import com.khouch.tv.data.repo.KhouchRepository
@@ -22,9 +23,10 @@ import org.koin.dsl.module
 
 val appModule = module {
     single { PersistentCookieJar(androidContext()) }
-    single { ApiFactory(get(), androidContext()) }
+    single { CredentialStore(androidContext()) }
+    single { ApiFactory(get(), androidContext(), get()) }
     single { UserPrefs(androidContext()) }
-    single { KhouchRepository(get(), get(), get()) }
+    single { KhouchRepository(get(), get(), get(), get()) }
 
     viewModel { ServerUrlViewModel(get()) }
     viewModel { LoginViewModel(get()) }
