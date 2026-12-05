@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Khouch thumb (up), idle outline. Same rounded family as the couch + play logo: 1.75 stroke on
+     a 24-unit grid, round caps and joins. Thumbs-down = this glyph rotated 180 degrees. Tint at
+     the call site. Source SVG + filled / detail layers: khouch_thumb_filled, khouch_thumb_detail;
+     the web draws the same paths (iptv-webui public/app.js THUMB_SVG). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M4.6,10.25h0.8a1.6,1.6 0,0 1,1.6 1.6v7.05a1.6,1.6 0,0 1,-1.6 1.6h-0.8a1.6,1.6 0,0 1,-1.6 -1.6v-7.05a1.6,1.6 0,0 1,1.6 -1.6z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.75"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M7,11.2L10.1,4.95C10.5,4.15 11.4,3.75 12.25,4.05C13.25,4.45 13.75,5.45 13.5,6.5L12.85,9.5H17.85C19.25,9.5 20.3,10.8 20,12.2L18.9,18C18.65,19.4 17.45,20.5 16.05,20.5H7Z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.75"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

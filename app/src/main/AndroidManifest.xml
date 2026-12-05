@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Held by ExoPlayer (WakeMode = NETWORK) for the duration of
+         video playback so the TV screensaver doesn't kick in mid-stream
+         and the socket doesn't drop on doze. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Voice search launches the system speech recognizer via an implicit
+         intent; declare it so Android 11+ package visibility lets us reach it. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
+    <!-- Required for Android TV: Leanback feature, touch optional. -->
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="true" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
+    <application
+        android:name=".KhouchApp"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true"
+        android:banner="@drawable/banner"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.KhouchPotato"
+        tools:targetApi="33">
+
+        <!-- keyboard|navigation|touchscreen|locale|mnc: a Bluetooth remote
+             (e.g. SofaBaton) connecting/disconnecting its HID link changes
+             Android's keyboard/navigation hardware Configuration. Any bit in
+             that diff NOT listed here makes the OS destroy+recreate the
+             whole Activity by default — which tore down and rebuilt
+             ExoPlayer from scratch on every remote reconnect, surfacing as
+             a rebuffer + rewind-to-last-saved-position mid-playback. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|navigation|touchscreen|locale|mnc"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.KhouchPotato">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
